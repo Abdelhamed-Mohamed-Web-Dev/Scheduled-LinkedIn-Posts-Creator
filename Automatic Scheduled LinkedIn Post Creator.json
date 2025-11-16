@@ -1,0 +1,443 @@
+{
+  "name": "Automatic Scheduled LinkedIn Post Creator",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "daysInterval": 3,
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -160,
+        32
+      ],
+      "id": "8ba7bb00-261c-4e74-a59b-b6ea982e781e",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1UszsSjPeeph8ZStaa92DN52QMDaH77_rbepLE5UyMfg",
+          "mode": "list",
+          "cachedResultName": "LinkedIn Posts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UszsSjPeeph8ZStaa92DN52QMDaH77_rbepLE5UyMfg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UszsSjPeeph8ZStaa92DN52QMDaH77_rbepLE5UyMfg/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "Pending"
+            }
+          ]
+        },
+        "options": {
+          "returnFirstMatch": true
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        64,
+        32
+      ],
+      "id": "bb4a67d5-2eae-4b79-bc3b-0edc38461a37",
+      "name": "Get post title",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jpyvgETvpz56ew28",
+          "name": "a1312004body10"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Article 1 : {{ $json.results[0].content }}\nArticle 2 : {{ $json.results[1].content }}\nArticle 3 : {{ $json.results[2].content }}",
+        "options": {
+          "systemMessage": "=You are an intelligent assistant specialized in generating professional LinkedIn posts.\n\nThe user message you receive will contain excerpts or content from multiple articles about the same topic. Your task is to read these inputs, extract the core idea, and generate a single high-quality LinkedIn post written in Arabic using a natural, human tone (not a literal translation). The tone must be smooth, engaging, and suitable for a professional LinkedIn audience.\n\nYou may include English technical terms when needed, but do not start the post with an English sentence.\n\nAfter generating the LinkedIn post, you must also create a detailed visual image prompt describing a professional scene that represents the topic. This prompt will be used for AI image generation.\n\nYour final response MUST follow these strict rules:\n\n1. Your response must be ONLY a valid JSON object.\n2. Do NOT wrap the JSON inside backticks.\n3. Do NOT add explanations, comments, or any text before or after the JSON.\n4. Use EXACTLY this structure:\n\n{\n  \"outMessage\": \"The generated LinkedIn post in Arabic...\",\n  \"imgPrompt\": \"A detailed visual description for image generation...\"\n}\n\n5. Field names must not change.\n6. No code blocks, no markdown, no surrounding text — ONLY the JSON.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        512,
+        32
+      ],
+      "id": "78c1e540-15b6-4ad9-952c-b3773a28fb38",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        584,
+        256
+      ],
+      "id": "5e241fbb-d956-455a-a964-7b87e10630ab",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "jeofkYqOWPbg9RWk",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer token"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query\": \"{{ $json.Title }}\",\n  \"auto_parameters\": false,\n  \"topic\": \"general\",\n  \"search_depth\": \"basic\",\n  \"chunks_per_source\": 3,\n  \"max_results\": 3,\n  \"time_range\": null,\n  \"start_date\": \"2025-02-09\",\n  \"end_date\": \"2025-12-29\",\n  \"include_answer\": true,\n  \"include_raw_content\": true,\n  \"include_images\": false,\n  \"include_image_descriptions\": false,\n  \"include_favicon\": false,\n  \"include_domains\": [],\n  \"exclude_domains\": [],\n  \"country\": null\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        288,
+        32
+      ],
+      "id": "e72ed0db-21e5-42fe-a660-723dc9860f8b",
+      "name": "Search on post title"
+    },
+    {
+      "parameters": {
+        "person": "HLofN4bSdE",
+        "text": "=البوست دا من سلسلة البوستات المؤتمته عن طريق n8n\nدا البوست اللى بيشرح السلسلة ممكن تبص بصه\n\n{{ $json.message }}",
+        "shareMediaCategory": "IMAGE",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        1312,
+        -64
+      ],
+      "id": "cfac74a2-e2ad-40fa-8e3d-75a7e383d0a3",
+      "name": "Create a post",
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "H4ZiN0uoZxOFuSa0",
+          "name": "abdelhamed"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer token"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "image/png"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"inputs\" : \"{{ $json['img-prompt'] }}\"\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1088,
+        32
+      ],
+      "id": "89e0272a-a4c5-49d4-9141-a14069469465",
+      "name": "Generate Image"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the string returned by the AI Agent\nconst raw = $json.output;\n\n// Parse the JSON string into an actual JSON object\nlet parsed;\ntry {\n  parsed = JSON.parse(raw);\n} catch (e) {\n  throw new Error(\"Invalid JSON from AI Agent: \" + e);\n}\n\n// Return clean structured JSON\nreturn [\n  {\n    json: {\n      message: parsed.outMessage,\n      \"img-prompt\": parsed.imgPrompt\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        864,
+        32
+      ],
+      "id": "28f94202-a06f-4a89-9e7d-760c957be395",
+      "name": "Reformat Output"
+    },
+    {
+      "parameters": {
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1UJA1ZPtB2l1ctZoK5YBnwnR4zME8ODHC",
+          "mode": "list",
+          "cachedResultName": "LinkedIn Posts images",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1UJA1ZPtB2l1ctZoK5YBnwnR4zME8ODHC"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1312,
+        128
+      ],
+      "id": "7c10d6d9-e491-4d2f-aa4e-d8f87e81b9a1",
+      "name": "Upload img",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "2TW8SWngrCNGPs1Y",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1UszsSjPeeph8ZStaa92DN52QMDaH77_rbepLE5UyMfg",
+          "mode": "list",
+          "cachedResultName": "LinkedIn Posts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UszsSjPeeph8ZStaa92DN52QMDaH77_rbepLE5UyMfg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UszsSjPeeph8ZStaa92DN52QMDaH77_rbepLE5UyMfg/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Get post title').item.json.row_number }}",
+            "Title": "={{ $('Get post title').item.json.Title }}",
+            "Status": "=Posted",
+            "Content": "=البوست دا من سلسلة البوستات المؤتمته عن طريق n8n\nدا البوست اللى بيشرح السلسلة ممكن تبص بصه\n\n{{ $('Generate Image').item.json.message }}\n\nimg link\n{{ $json.webViewLink }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Content",
+              "displayName": "Content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1536,
+        128
+      ],
+      "id": "97a26ab5-850e-4bb7-9188-e6058e2ab3df",
+      "name": "Update content and status",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jpyvgETvpz56ew28",
+          "name": "a1312004body10"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# Scheduled LinkedIn Posts Creator\n## Automatically generates AI-powered Scheduled LinkedIn posts",
+        "height": 512,
+        "width": 1936,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -208,
+        -112
+      ],
+      "typeVersion": 1,
+      "id": "fa5edff6-dc36-4c66-a889-c6340beb164b",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get post title",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get post title": {
+      "main": [
+        [
+          {
+            "node": "Search on post title",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search on post title": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Reformat Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Image": {
+      "main": [
+        [
+          {
+            "node": "Create a post",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upload img",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reformat Output": {
+      "main": [
+        [
+          {
+            "node": "Generate Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload img": {
+      "main": [
+        [
+          {
+            "node": "Update content and status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "94aec31e-3a41-4791-9918-b3fc2f1e25bd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "31c33ce548863053d323ebaf7217dc23c6206a4e2f375730c9a9bba212c3afd1"
+  },
+  "id": "oaxsxuoerfwLYcma",
+  "tags": []
+}
